@@ -11,33 +11,41 @@ import (
 	"strings"
 
 	"github.com/cavaliergopher/cpio"
-	"github.com/cavaliergopher/rpm"
+	"github.com/sassoftware/go-rpmutils"
 
 	"github.com/ulikunitz/xz"
 )
 
 func WalkRPM(file io.Reader, walkFunc WalkFunc) error {
 	// Read the package headers
-	pkg, err := rpm.Read(file)
+	header, err := rpmutils.ReadHeader(file)
 	if err != nil {
 		return err
 	}
 
 	// Check the archive format of the payload
-	if format := pkg.PayloadFormat(); format != "cpio" {
+	format, err := header.GetString(rpmutils.PAYLOADFORMAT)
+	if err != nil {
+		return fmt.Errorf("read RPM payload format: %w", err)
+	}
+	if format != "cpio" {
 		return fmt.Errorf("unsupported payload format: %s", format)
 	}
 
+	compression, err := header.GetString(rpmutils.PAYLOADCOMPRESSOR)
+	if err != nil {
+		return fmt.Errorf("read RPM payload compression: %w", err)
+	}
 	var compReader io.Reader
 
-	switch format := pkg.PayloadCompression(); format {
+	switch compression {
 	case "xz":
 		compReader, err = xz.NewReader(file)
 
 	case "gzip":
 		compReader, err = gzip.NewReader(file)
 	default:
-		return fmt.Errorf("unsupported rpm compression format: %s", format)
+		return fmt.Errorf("unsupported rpm compression format: %s", compression)
 	}
 	if err != nil {
 		return err
