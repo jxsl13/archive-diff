@@ -1,6 +1,6 @@
 module github.com/jxsl13/archive-diff
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/bodgit/sevenzip v1.4.0
